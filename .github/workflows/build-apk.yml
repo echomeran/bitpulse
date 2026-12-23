@@ -127,13 +127,14 @@ jobs:
         run: |
           AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -n 1)
           BADGING=$("$AAPT2" dump badging dist/*.apk)
-          echo "$BADGING" | grep -E "^(package|sdkVersion|targetSdkVersion)"
+          echo "$BADGING" | grep -E "^(package|sdkVersion|minSdkVersion|targetSdkVersion)"
           TARGET_SDK=$(echo "$BADGING" | sed -n "s/^targetSdkVersion:'\([0-9]*\)'.*/\1/p")
           if [ "${TARGET_SDK:-0}" -lt 36 ]; then
             echo "::error::targetSdkVersion is ${TARGET_SDK:-unknown}; Google Play requires 36. See src/pyproject.toml."
             exit 1
           fi
-          MIN_SDK=$(echo "$BADGING" | sed -n "s/^sdkVersion:'\([0-9]*\)'.*/\1/p")
+          # aapt2 prints the minimum as "sdkVersion:" in some build-tools versions, "minSdkVersion:" in others.
+          MIN_SDK=$(echo "$BADGING" | grep -E "^(min)?[sS]dkVersion:'[0-9]+'" | head -n 1 | grep -oE "[0-9]+")
           if [ "${MIN_SDK:-0}" -lt 24 ]; then
             echo "::error::minSdkVersion is ${MIN_SDK:-unknown}; Play automatic protection needs 24. See src/pyproject.toml."
             exit 1
