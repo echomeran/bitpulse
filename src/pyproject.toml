@@ -5,3 +5,5 @@
 # Google Play requires new apps and updates to target Android 16 (API 36) since 2026-08-31.
 # Flet 0.28.3 pins Flutter 3.29, whose default target is API 35.
 target_sdk_version = 36
+# Google Play's automatic protection needs minSdk 24 (Android 7.0); Flutter's default is 21.
+min_sdk_version = 24

@@ -133,6 +133,11 @@ jobs:
             echo "::error::targetSdkVersion is ${TARGET_SDK:-unknown}; Google Play requires 36. See src/pyproject.toml."
             exit 1
           fi
+          MIN_SDK=$(echo "$BADGING" | sed -n "s/^sdkVersion:'\([0-9]*\)'.*/\1/p")
+          if [ "${MIN_SDK:-0}" -lt 24 ]; then
+            echo "::error::minSdkVersion is ${MIN_SDK:-unknown}; Play automatic protection needs 24. See src/pyproject.toml."
+            exit 1
+          fi
 
       - name: Check every architecture in the AAB has the Python packages
         run: |
