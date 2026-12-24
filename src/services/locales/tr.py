@@ -158,4 +158,13 @@ STRINGS = {
     "1M": "1A",
     "1Y": "1Y",
     "5Y": "5Y",
+    # contact page
+    'Contact us': 'Bize ulaşın',
+    'Back': 'Geri',
+    'BitPulse is made by EchomeraN, an independent developer.': "BitPulse'u bağımsız geliştirici EchomeraN yapıyor.",
+    'Questions, corrections, a problem with a news story or a request to delete your data: write to us and we will reply by email.': 'Soru, düzeltme, bir haberle ilgili sorun ya da verilerini silme isteği: bize yaz, e-postayla cevap verelim.',
+    'About the news': 'Haberler hakkında',
+    'BitPulse does not write the news. Every story names the publisher it comes from and links to the original article.': 'BitPulse haberleri kendisi yazmaz. Her haberde geldiği yayıncının adı ve orijinal makalenin bağlantısı bulunur.',
+    'Website': 'Web sitesi',
+    'Delete your data': 'Verilerini sil',
 }

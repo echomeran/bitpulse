@@ -9,6 +9,7 @@ from services import i18n
 from services.ai_service import get_api_url
 from services.i18n import t
 from views.ai_view import ai_view_component
+from views.contact_view import contact_view_component
 from views.market_view import market_view_component
 from views.news_detail_view import news_detail_view_component
 from views.news_view import news_view_component
@@ -86,9 +87,12 @@ def main(page: ft.Page):
         selected_newsletter["value"] = item
         page.go("/newsletter")
 
+    def open_contact(e=None):
+        page.go("/contact")
+
     news_layout, update_news = news_view_component(page, open_news_detail, open_newsletter)
     market_layout, update_market = market_view_component(page)
-    ai_layout = ai_view_component(page)
+    ai_layout = ai_view_component(page, open_contact)
 
     refresh_button_container = ft.Container(
         content=ft.IconButton(
@@ -143,6 +147,7 @@ def main(page: ft.Page):
             alignment=ft.MainAxisAlignment.CENTER,
             controls=[
                 refresh_button_container,
+                ft.Container(width=40),
                 ft.Container(
                     expand=True,
                     alignment=ft.alignment.center,
@@ -152,6 +157,16 @@ def main(page: ft.Page):
                         border_radius=16,
                         clip_behavior=ft.ClipBehavior.HARD_EDGE,
                         content=ft.Image(src="icon_clean.png", fit="cover"),
+                    ),
+                ),
+                ft.Container(
+                    width=40,
+                    content=ft.IconButton(
+                        icon=ft.Icons.MAIL_OUTLINE_ROUNDED,
+                        icon_color=ft.Colors.GREY_400,
+                        icon_size=20,
+                        tooltip=t("Contact us"),
+                        on_click=open_contact,
                     ),
                 ),
                 ft.Container(width=40, content=language_menu(change_language)),
@@ -206,6 +221,22 @@ def main(page: ft.Page):
                                 content=news_detail_view_component(
                                     selected_news_item["value"], go_back_to_list, page
                                 ),
+                            )
+                        ],
+                    )
+                )
+        elif page.route == "/contact":
+            if page.views[-1].route != "/contact":
+                page.views.append(
+                    ft.View(
+                        route="/contact",
+                        bgcolor="#121212",
+                        padding=0,
+                        controls=[
+                            ft.SafeArea(
+                                expand=True,
+                                minimum_padding=ft.padding.only(top=0),
+                                content=contact_view_component(page, go_back_to_list),
                             )
                         ],
                     )

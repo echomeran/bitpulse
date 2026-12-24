@@ -164,4 +164,13 @@ STRINGS = {
     "1M": "1M",
     "1Y": "1A",
     "5Y": "5A",
+    # contact page
+    'Contact us': 'Fale conosco',
+    'Back': 'Voltar',
+    'BitPulse is made by EchomeraN, an independent developer.': 'O BitPulse é feito por EchomeraN, um desenvolvedor independente.',
+    'Questions, corrections, a problem with a news story or a request to delete your data: write to us and we will reply by email.': 'Dúvidas, correções, um problema com uma notícia ou um pedido para apagar seus dados: escreva para nós e responderemos por e-mail.',
+    'About the news': 'Sobre as notícias',
+    'BitPulse does not write the news. Every story names the publisher it comes from and links to the original article.': 'O BitPulse não escreve as notícias. Cada notícia mostra o veículo de origem e tem link para o artigo original.',
+    'Website': 'Site',
+    'Delete your data': 'Apagar seus dados',
 }

@@ -18,7 +18,7 @@ DISCLAIMER = (
 )
 
 
-def ai_view_component(page: ft.Page):
+def ai_view_component(page: ft.Page, on_contact_click=None):
     return ft.Column(
         [
             ft.Container(
@@ -26,12 +26,25 @@ def ai_view_component(page: ft.Page):
                     [
                         ft.Text(t("BitPulse AI Assistant"), size=24, weight="bold"),
                         ft.Text(t(DISCLAIMER), size=11, color=ft.Colors.GREY_500),
-                        ft.TextButton(
-                            t("Privacy policy"),
-                            on_click=lambda _: page.launch_url(PRIVACY_POLICY_URL),
-                            style=ft.ButtonStyle(
-                                color=ft.Colors.BLUE_300, padding=ft.padding.all(0)
-                            ),
+                        ft.Row(
+                            [
+                                ft.TextButton(
+                                    t("Privacy policy"),
+                                    on_click=lambda _: page.launch_url(PRIVACY_POLICY_URL),
+                                    style=ft.ButtonStyle(
+                                        color=ft.Colors.BLUE_300, padding=ft.padding.all(0)
+                                    ),
+                                ),
+                                ft.TextButton(
+                                    t("Contact us"),
+                                    on_click=on_contact_click,
+                                    visible=on_contact_click is not None,
+                                    style=ft.ButtonStyle(
+                                        color=ft.Colors.BLUE_300, padding=ft.padding.all(0)
+                                    ),
+                                ),
+                            ],
+                            spacing=16,
                         ),
                     ],
                     spacing=2,
