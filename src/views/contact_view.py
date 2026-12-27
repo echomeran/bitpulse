@@ -52,11 +52,17 @@ def contact_view_component(page: ft.Page, on_back_click) -> ft.Column:
                 ),
                 ft.Container(height=4),
                 ft.FilledButton(
-                    CONTACT_EMAIL,
+                    t("Email us"),
                     icon=ft.Icons.MAIL_OUTLINE_ROUNDED,
                     on_click=lambda _: page.launch_url(
                         f"mailto:{CONTACT_EMAIL}?subject=BitPulse"
                     ),
+                ),
+                # One line that scrolls sideways: with the largest system font the address
+                # would otherwise break in the middle ("...@gm" / "ail.com").
+                ft.Row(
+                    [ft.Text(CONTACT_EMAIL, selectable=True, no_wrap=True, color=ft.Colors.BLUE_200)],
+                    scroll=ft.ScrollMode.AUTO,
                 ),
                 ft.Divider(height=30, color="#222222"),
                 ft.Text(t("About the news"), size=16, weight="bold"),

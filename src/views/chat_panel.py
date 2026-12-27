@@ -174,8 +174,12 @@ def chat_panel(
     hint: str = "Ask BitPulse something…",
     chat_height: int | None = None,
     greeting: str = "",
+    header: ft.Control | None = None,
 ):
-    """Build a chat column. With *article_url* the backend answers about that article."""
+    """Build a chat column. With *article_url* the backend answers about that article.
+
+    *header* becomes the first, scrollable item of the message list.
+    """
     chat_list = ft.ListView(
         expand=chat_height is None,
         height=chat_height,
@@ -183,6 +187,8 @@ def chat_panel(
         auto_scroll=True,
         padding=10,
     )
+    if header is not None:
+        chat_list.controls.append(header)
     if greeting:
         chat_list.controls.append(create_chat_bubble(t(greeting), is_user=False)[0])
     conversation_history: list[dict] = []

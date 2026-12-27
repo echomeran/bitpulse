@@ -55,7 +55,7 @@ def market_view_component(page: ft.Page):
     )
     fng_label = ft.Text(t("Loading..."), size=12, color=ft.Colors.GREY_500, max_lines=2)
     fng_ring = ft.ProgressRing(
-        width=40, height=40, stroke_width=5, value=0.0, bgcolor="#1E293B"
+        width=28, height=28, stroke_width=4, value=0.0, bgcolor="#1E293B"
     )
 
     current_price_label = ft.Text(
@@ -211,6 +211,7 @@ def market_view_component(page: ft.Page):
                         format_axis_price(v, y_step),
                         size=10,
                         color=ft.Colors.GREY_500,
+                        no_wrap=True,
                     ),
                 )
                 for v in range(min_y + y_step, max_y, y_step)
@@ -396,29 +397,19 @@ def market_view_component(page: ft.Page):
             blur_radius=15,
             color=ft.Colors.with_opacity(0.2, ft.Colors.BLACK),
         ),
-        content=ft.Row(
+        # The label sits under the number with the card's full width: beside it, "Extreme"
+        # broke into "Extre" / "me" on a 5-inch phone. It may still wrap between words.
+        content=ft.Column(
             [
-                ft.Stack([fng_ring], alignment=ft.alignment.center),
-                ft.Column(
-                    [
-                        ft.Text(
-                            t("Sentiment"),
-                            size=10,
-                            color=ft.Colors.GREY_500,
-                            weight="bold",
-                        ),
-                        # The label may wrap to two lines: "Miedo extremo" or "Aşırı Açgözlülük"
-                        # does not fit beside the number on a phone.
-                        ft.Row(
-                            [fng_value, ft.Container(content=fng_label, expand=True)],
-                            spacing=6,
-                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                        ),
-                    ],
-                    spacing=0,
-                    expand=True,
+                ft.Text(t("Sentiment"), size=10, color=ft.Colors.GREY_500, weight="bold"),
+                ft.Row(
+                    [fng_ring, fng_value],
+                    spacing=8,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
-            ]
+                fng_label,
+            ],
+            spacing=2,
         ),
     )
 
@@ -433,28 +424,20 @@ def market_view_component(page: ft.Page):
             blur_radius=15,
             color=ft.Colors.with_opacity(0.2, ft.Colors.BLACK),
         ),
-        content=ft.Row(
+        content=ft.Column(
             [
-                ft.Icon(ft.Icons.AUTO_AWESOME, color=ft.Colors.BLUE_400, size=30),
-                ft.Column(
+                ft.Text(t("Next Halving"), size=10, color=ft.Colors.GREY_500, weight="bold"),
+                ft.Row(
                     [
-                        ft.Text(
-                            t("Next Halving"),
-                            size=10,
-                            color=ft.Colors.GREY_500,
-                            weight="bold",
-                        ),
-                        halving_value,
-                        ft.Text(
-                            t("Estimated"),
-                            size=9,
-                            color=ft.Colors.GREY_600,
-                            italic=True,
-                        ),
+                        ft.Icon(ft.Icons.AUTO_AWESOME, color=ft.Colors.BLUE_400, size=22),
+                        ft.Container(content=halving_value, expand=True),
                     ],
-                    spacing=0,
+                    spacing=8,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
-            ]
+                ft.Text(t("Estimated"), size=9, color=ft.Colors.GREY_600, italic=True),
+            ],
+            spacing=2,
         ),
     )
 
@@ -477,9 +460,10 @@ def market_view_component(page: ft.Page):
                             [current_price_label, change_label],
                             spacing=10,
                             vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                            wrap=True,
                         ),
                         current_time_label,
-                        ft.Row([high_label, low_label], spacing=15),
+                        ft.Row([high_label, low_label], spacing=15, wrap=True),
                         chart_container,
                         ft.Row(
                             [

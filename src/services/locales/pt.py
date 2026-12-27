@@ -165,6 +165,7 @@ STRINGS = {
     "1Y": "1A",
     "5Y": "5A",
     # contact page
+    'Email us': 'Envie um e-mail',
     'Contact us': 'Fale conosco',
     'Back': 'Voltar',
     'BitPulse is made by EchomeraN, an independent developer.': 'O BitPulse é feito por EchomeraN, um desenvolvedor independente.',
