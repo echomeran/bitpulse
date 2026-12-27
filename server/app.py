@@ -298,14 +298,46 @@ def health():
     return {"status": "ok", "ai_configured": _gemini_client() is not None, "model": CHAT_MODELS[0]}
 
 
+# How much of a feed's description reaches the model when the article itself is not fetched.
+# Some feeds put the whole story in content:encoded; this keeps it to the publisher's teaser.
+FEED_EXCERPT_CHARS = 400
+
+
+async def _feed_excerpt(url: str) -> str:
+    """Headline and feed teaser of the article at *url*, from the server's news list.
+
+    Used when the article text is not fetched (publisher has not agreed to AI use, or the fetch
+    failed), so the chat still knows which story the user means.
+    """
+    articles = _news_cache["data"]
+    if not articles:
+        try:
+            articles = await asyncio.to_thread(sources.fetch_all_news, _session)
+        except Exception as exc:  # the chat must still answer without it
+            logger.warning("Could not load news for the feed excerpt: %s", exc)
+            return ""
+        if articles:
+            _news_cache.update(data=articles, ts=time.monotonic())
+    item = next((a for a in articles if a.get("link") == url), None)
+    if not item:
+        return ""
+    excerpt = (item.get("description") or "").strip()[:FEED_EXCERPT_CHARS]
+    return (
+        f"{item.get('title', '')} ({item.get('publisher', '')}, {item.get('published_at', '')})\n"
+        f"Feed excerpt: {excerpt}\n"
+        "Only the headline and this short excerpt are available, not the full article. If the "
+        "user asks for details beyond it, say so and suggest the 'Read the full article' button."
+    )
+
+
 async def _article_context(payload: ChatRequest) -> str:
     """Article text for the page the user is reading, from cache or a fresh fetch."""
     url = payload.article_url
     if not url or not sources.is_allowed_article_url(url):
         return ""
-    # Publishers that have not agreed to AI use: the chat still sees the feed excerpt in news_items.
+    # Publishers that have not agreed to AI use: only the headline and the feed teaser.
     if _summaries_blocked(url):
-        return ""
+        return await _feed_excerpt(url)
     cached = _cached_article(url)
     if cached is not None:
         return cached
@@ -313,11 +345,11 @@ async def _article_context(payload: ChatRequest) -> str:
         content = await asyncio.to_thread(_download_article, url)
     except (requests.RequestException, ArticleFetchError) as exc:
         logger.warning("Could not load article context %s: %s", url, exc)
-        return ""
+        return await _feed_excerpt(url)
     text = extract_article_text(content)
     if text:
         _store_article(url, text)
-    return text
+    return text or await _feed_excerpt(url)
 
 
 @app.post("/v1/chat")

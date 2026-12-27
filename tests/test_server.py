@@ -70,8 +70,32 @@ def test_article_context_skips_hosts_blocked_for_ai_use(monkeypatch):
 
     monkeypatch.setattr(server._session, "get", fail)
     monkeypatch.setenv("SUMMARY_BLOCKED_HOSTS", "coindesk.com, cointelegraph.com")
+    monkeypatch.setattr(server, "_news_cache", {"data": [], "ts": 0.0})
+    monkeypatch.setattr(server.sources, "fetch_all_news", lambda session: [])
     payload = server.ChatRequest(message="hi", article_url="https://www.coindesk.com/markets/x")
     assert asyncio.run(server._article_context(payload)) == ""
+
+
+def test_blocked_article_still_gives_the_chat_its_headline_and_teaser(monkeypatch):
+    def fail(*args, **kwargs):
+        raise AssertionError("must not fetch the article")
+
+    url = "https://cointelegraph.com/news/us-crypto-regulation-year-in-review"
+    monkeypatch.setattr(server._session, "get", fail)
+    monkeypatch.setenv("SUMMARY_BLOCKED_HOSTS", "cointelegraph.com")
+    article = {
+        "title": "US crypto regulation: The year in review",
+        "link": url,
+        "publisher": "Cointelegraph",
+        "published_at": "16h ago",
+        "description": "US regulators advanced rules for stablecoins. " + "x" * 2000,
+    }
+    monkeypatch.setattr(server, "_news_cache", {"data": [article], "ts": 0.0})
+    context = asyncio.run(server._article_context(server.ChatRequest(message="what is this?", article_url=url)))
+    assert "US crypto regulation: The year in review (Cointelegraph, 16h ago)" in context
+    assert "US regulators advanced rules for stablecoins." in context
+    assert "x" * (server.FEED_EXCERPT_CHARS + 1) not in context
+    assert "not the full article" in context
 
 
 class _Busy(server.genai_errors.ServerError):
