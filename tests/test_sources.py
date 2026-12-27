@@ -153,3 +153,39 @@ def test_sec_requests_carry_a_contact_address():
 
     assert CONTACT_EMAIL in request_headers("https://www.sec.gov/newsroom/press-releases/x")["User-Agent"]
     assert request_headers("https://cointelegraph.com/news/x") == {}
+
+
+def test_parse_rss_shortens_full_text_feeds_and_finds_enclosure_images():
+    body = "word " * 400
+    rss = f"""<?xml version="1.0"?>
+<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>
+  <item>
+    <title>Long</title>
+    <link>https://bitcoinmagazine.com/a</link>
+    <content:encoded><![CDATA[<p><img src="https://img/b.jpg"> {body}</p>]]></content:encoded>
+  </item>
+  <item>
+    <title>Teaser</title>
+    <link>https://cryptoslate.com/b</link>
+    <description>Short teaser. Read the full story on CryptoSlate Subscribe now</description>
+    <enclosure url="https://img/c.webp" type="image/webp" length="1"/>
+  </item>
+  <item>
+    <title>Regulator</title>
+    <link>https://www.sec.gov/c</link>
+    <description>{body}</description>
+  </item>
+</channel></rss>""".encode()
+    long_item, teaser, regulator = sources.parse_rss(rss, "X")
+    assert len(long_item["description"]) <= sources.MAX_EXCERPT_CHARS + 1
+    assert long_item["description"].endswith("…")
+    assert long_item["thumbnail"] == {"resolutions": [{"url": "https://img/b.jpg"}]}
+    assert teaser["description"] == "Short teaser."
+    assert teaser["thumbnail"] == {"resolutions": [{"url": "https://img/c.webp"}]}
+    # US government works may be shown in full.
+    assert len(regulator["description"]) > sources.MAX_EXCERPT_CHARS
+
+
+@pytest.mark.parametrize("host", ["decrypt.co", "bitcoinmagazine.com", "cryptoslate.com"])
+def test_new_publishers_are_allowed_article_hosts(host):
+    assert sources.is_allowed_article_url(f"https://{host}/news/x")

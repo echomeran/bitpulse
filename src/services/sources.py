@@ -20,6 +20,9 @@ logger = logging.getLogger("bitpulse.sources")
 NEWS_FEEDS = (
     ("CoinDesk", "https://www.coindesk.com/arc/outboundfeeds/rss/"),
     ("Cointelegraph", "https://cointelegraph.com/rss"),
+    ("Decrypt", "https://decrypt.co/feed"),
+    ("Bitcoin Magazine", "https://bitcoinmagazine.com/feed"),
+    ("CryptoSlate", "https://cryptoslate.com/feed/"),
 )
 # US regulators publish everything, so only their crypto items are kept. Works of the US federal
 # government are not under copyright (17 U.S.C. 105), so their full text may be shown.
@@ -36,7 +39,16 @@ CRYPTO_TOPIC = re.compile(
 # them out. They get their own slots instead.
 REGULATOR_MAX_ITEMS = 5
 REGULATOR_MAX_AGE = 30 * 24 * 3600
-ARTICLE_HOSTS = ("coindesk.com", "cointelegraph.com", "sec.gov", "cftc.gov", "bitcoinops.org")
+ARTICLE_HOSTS = (
+    "coindesk.com",
+    "cointelegraph.com",
+    "decrypt.co",
+    "bitcoinmagazine.com",
+    "cryptoslate.com",
+    "sec.gov",
+    "cftc.gov",
+    "bitcoinops.org",
+)
 # The SEC's fair-access policy asks automated clients to name themselves and give a contact
 # address in the User-Agent; without it sec.gov answers 403.
 CONTACT_EMAIL = "bitpulseapp.support@gmail.com"
@@ -51,6 +63,9 @@ def request_headers(url: str) -> dict:
 # Sources whose text the app may show in full. Everything else gets a short summary and a link.
 FULL_TEXT_HOSTS = ("sec.gov", "cftc.gov", "bitcoinops.org")
 MAX_ARTICLES = 50
+# Feed text shown for every other publisher. Some feeds (Bitcoin Magazine) carry the whole
+# article; the app may only show a teaser of it.
+MAX_EXCERPT_CHARS = 500
 
 # "window" trims to a trailing span in seconds. Yahoo's "1d" range means "since 00:00 UTC", so
 # 1H and 1D fetch two days and keep the last hour / 24 hours; otherwise 1D showed only the
@@ -65,6 +80,7 @@ PERIOD_CONFIG = {
 }
 
 _TAG_RE = re.compile(r"<[^<]+>")
+_IMG_RE = re.compile(r"<img[^>]+src=\"([^\"]+)\"", re.IGNORECASE)
 _NS_DC = "{http://purl.org/dc/elements/1.1/}"
 _NS_MEDIA = "{http://search.yahoo.com/mrss/}"
 _NS_CONTENT = "{http://purl.org/rss/1.0/modules/content/}"
@@ -98,21 +114,47 @@ def _text(node) -> str:
     return (node.text or "").strip() if node is not None else ""
 
 
+def _image_url(item, body_html: str) -> str:
+    """media:content, an image enclosure, or the first <img> in the item's HTML."""
+    media = item.find(f"{_NS_MEDIA}content")
+    if media is not None and media.attrib.get("url"):
+        return media.attrib["url"]
+    enclosure = item.find("enclosure")
+    if enclosure is not None and enclosure.attrib.get("type", "").startswith("image/"):
+        return enclosure.attrib.get("url", "")
+    found = _IMG_RE.search(body_html)
+    return html.unescape(found.group(1)) if found else ""
+
+
+def shorten(text: str, limit: int = MAX_EXCERPT_CHARS) -> str:
+    """*text* cut at a word boundary to at most *limit* characters, with an ellipsis."""
+    if len(text) <= limit:
+        return text
+    cut = text[:limit].rsplit(" ", 1)[0].rstrip(" ,.;:")
+    return cut + "…"
+
+
 def parse_rss(content: bytes, fallback_publisher: str) -> list[dict]:
     root = ET.fromstring(content)
     articles = []
     for item in root.iter("item"):
-        media = item.find(f"{_NS_MEDIA}content")
-        img_url = media.attrib.get("url", "") if media is not None else ""
+        encoded = _text(item.find(f"{_NS_CONTENT}encoded"))
+        plain = _text(item.find("description"))
+        img_url = _image_url(item, encoded or plain)
+        link = _text(item.find("link"))
 
-        description = _text(item.find(f"{_NS_CONTENT}encoded")) or _text(item.find("description"))
+        description = encoded or plain
         if description:
             description = _TAG_RE.sub("", html.unescape(description)).strip()
+            # CryptoSlate appends "Read the full story on CryptoSlate" and a newsletter pitch.
+            description = description.split("Read the full story on", 1)[0].strip()
+            if not _host_in(link, FULL_TEXT_HOSTS):
+                description = shorten(" ".join(description.split()))
 
         published_ts = parse_rss_date(_text(item.find("pubDate")))
         articles.append({
             "title": _text(item.find("title")) or "Crypto News",
-            "link": _text(item.find("link")),
+            "link": link,
             # dc:creator is the journalist, not the outlet the article must be attributed to.
             "publisher": fallback_publisher,
             "author": _text(item.find(f"{_NS_DC}creator")),

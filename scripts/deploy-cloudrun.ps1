@@ -16,10 +16,11 @@ $match = Select-String -Path $envFile -Pattern '^GEMINI_API_KEY=(.+)$'
 if (-not $match) { throw "GEMINI_API_KEY missing from server\.env" }
 $key = $match.Matches[0].Groups[1].Value.Trim()
 
-# Publishers whose terms forbid AI use of their articles without written consent (CoinDesk,
-# Cointelegraph; permission asked 2026-11-25). Their pages are never fetched for summaries or chat.
+# Publishers that have not agreed in writing to AI use of their articles (CoinDesk and
+# Cointelegraph asked 2026-11-25; Decrypt, Bitcoin Magazine and CryptoSlate asked 2026-12-27).
+# Their pages are never fetched for summaries or chat.
 # Remove a host once that publisher agrees in writing.
-$summaryBlockedHosts = "coindesk.com,cointelegraph.com"
+$summaryBlockedHosts = "coindesk.com,cointelegraph.com,decrypt.co,bitcoinmagazine.com,cryptoslate.com"
 
 # The variables go through a temporary YAML file: it keeps the key off the command line, and the
 # comma-separated host list survives (cmd.exe, which runs gcloud.cmd, would mangle "^" escapes).
