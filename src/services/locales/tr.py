@@ -141,6 +141,8 @@ STRINGS = {
     "Could not display chart data": "Grafik gösterilemedi",
     "Showing cached data · connection lost": "Kayıtlı veri gösteriliyor · bağlantı koptu",
     "Connection lost · tap Retry": "Bağlantı koptu · Tekrar dene'ye dokun",
+    "No internet connection. Check it and tap Retry.": "İnternet bağlantısı yok. Bağlantını kontrol edip Tekrar dene'ye dokun.",
+    "No internet connection": "İnternet bağlantısı yok",
     "~{days} Days": "~{days} gün",
     "Imminent": "Çok yakın",
     "Sentiment": "Duyarlılık",

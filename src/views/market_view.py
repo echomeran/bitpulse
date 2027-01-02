@@ -42,6 +42,19 @@ def format_axis_price(value: float, step: int) -> str:
     return f"{value:,.0f}"
 
 
+def chart_height(page: ft.Page) -> int:
+    """Chart height: the room left under the cards and the price, at least 200 dp.
+
+    The market screen scrolls, and a scrolling column has no "rest of the screen" to fill, so the
+    chart gets a height. Before it scrolled, the largest system font, a small phone or a phone
+    turned sideways pushed the chart and the period buttons off the bottom, out of reach.
+    """
+    # ~470 dp is what the header, the tabs, the two cards, the price lines and the period
+    # buttons take at the normal font size; bigger fonts push the page into scrolling.
+    height = page.height or 800
+    return int(min(600, max(200, height - 470)))
+
+
 def market_view_component(page: ft.Page):
     state_lock = threading.Lock()
     state = {"loading": False, "pending": None}
@@ -111,8 +124,7 @@ def market_view_component(page: ft.Page):
     )
 
     chart_container = ft.Container(
-        height=220,
-        expand=True,
+        height=chart_height(page),
         bgcolor="#0F172A",
         border_radius=20,
         padding=15,
@@ -374,10 +386,22 @@ def market_view_component(page: ft.Page):
                 current_time_label.value = t("Connection lost · tap Retry")
                 current_time_label.color = ft.Colors.RED_ACCENT
                 retry_container.visible = True
+                if is_first_load:
+                    # Nothing to draw: replace the spinner, which would otherwise turn forever.
+                    chart_container.content = ft.Column(
+                        [
+                            ft.Icon(ft.Icons.CLOUD_OFF_ROUNDED, color=ft.Colors.GREY_600, size=36),
+                            ft.Text(t("No internet connection"), color=ft.Colors.GREY_500),
+                        ],
+                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                        alignment=ft.MainAxisAlignment.CENTER,
+                        spacing=8,
+                    )
 
         page.update()
 
     def update_market_ui():
+        chart_container.height = chart_height(page)
         request_period(selected_period["value"])
 
     def format_halving(block_height):
@@ -443,6 +467,7 @@ def market_view_component(page: ft.Page):
 
     main_view = ft.Column(
         expand=True,
+        scroll=ft.ScrollMode.AUTO,
         controls=[
             # Widgets Row (F&G + Halving)
             ft.Container(
@@ -451,8 +476,7 @@ def market_view_component(page: ft.Page):
             ),
             # Chart and Price Card
             ft.Container(
-                padding=ft.padding.symmetric(horizontal=10),
-                expand=True,
+                padding=ft.padding.only(left=10, right=10, bottom=16),
                 content=ft.Column(
                     [
                         ft.Text("BTC / USD", size=13, color=ft.Colors.GREY_500),
@@ -486,4 +510,16 @@ def market_view_component(page: ft.Page):
     )
 
     view_container.controls.append(main_view)
+
+    previous_resize = page.on_resized
+
+    def on_resized(e):
+        # Turning the phone or unfolding it changes the height the chart should take.
+        chart_container.height = chart_height(page)
+        if chart_container.page:
+            chart_container.update()
+        if previous_resize:
+            previous_resize(e)
+
+    page.on_resized = on_resized
     return view_container, update_market_ui

@@ -105,6 +105,8 @@ def news_view_component(page: ft.Page, on_news_click, on_newsletter_click=None):
         news_list.controls.clear()
 
         if not data:
+            # With nothing saved and no connection, say so instead of "no news in this category".
+            offline = not news_service.all_news_cache
             news_list.controls.append(
                 ft.Container(
                     content=ft.Column(
@@ -115,8 +117,11 @@ def news_view_component(page: ft.Page, on_news_click, on_newsletter_click=None):
                                 size=40,
                             ),
                             ft.Text(
-                                t("No recent news found in this category."),
+                                t("No internet connection. Check it and tap Retry.")
+                                if offline
+                                else t("No recent news found in this category."),
                                 color=ft.Colors.GREY_400,
+                                text_align=ft.TextAlign.CENTER,
                             ),
                         ],
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,

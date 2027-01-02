@@ -147,6 +147,8 @@ STRINGS = {
     "Could not display chart data": "Não foi possível exibir o gráfico",
     "Showing cached data · connection lost": "Mostrando dados salvos · sem conexão",
     "Connection lost · tap Retry": "Sem conexão · toque em Tentar de novo",
+    "No internet connection. Check it and tap Retry.": "Sem conexão com a internet. Verifique e toque em Tentar de novo.",
+    "No internet connection": "Sem conexão com a internet",
     "~{days} Days": "~{days} dias",
     "Imminent": "Iminente",
     "Sentiment": "Sentimento",
