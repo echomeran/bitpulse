@@ -176,9 +176,11 @@ def language_note(lang: str) -> str:
     if not name or lang == "en":
         return ""
     return (
-        f"The app is set to {name}. Reply in the language of the user's question; when it has "
-        f"no clear language (only a ticker, a number or a link), reply in {name}. Keep names, "
-        "tickers and article titles as they are."
+        f"The app is set to {name}, but the reply must be in the language the USER QUESTION "
+        f"above is written in: an English question gets an English reply, a Turkish question a "
+        f"Turkish reply, whatever the app language. Only when the question has no clear language "
+        f"(just a ticker, a number or a link) reply in {name}. Keep names, tickers and article "
+        "titles as they are."
     )
 
 
@@ -226,7 +228,6 @@ def build_prompt(payload: ChatRequest, article_text: str = "") -> str:
     note = language_note(payload.lang)
     return f"""
 TODAY (UTC): {datetime.now(timezone.utc).strftime("%d %B %Y, %H:%M")}
-{f"APP LANGUAGE: {note}" if note else ""}
 {article}
 
 MARKET CONTEXT:
@@ -240,6 +241,7 @@ CHAT HISTORY:
 
 USER QUESTION:
 {payload.message}
+{f"{chr(10)}REPLY LANGUAGE: {note}" if note else ""}
 """.strip()
 
 

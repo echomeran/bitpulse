@@ -360,9 +360,11 @@ def test_article_text_prefers_the_marked_story_area():
 
 def test_chat_prompt_names_the_app_language():
     turkish = server.build_prompt(server.ChatRequest(message="merhaba", lang="tr"))
-    assert "APP LANGUAGE" in turkish and "Turkish" in turkish
+    assert "REPLY LANGUAGE" in turkish and "Turkish" in turkish
+    # The rule comes after the question, where the model reads it last.
+    assert turkish.index("REPLY LANGUAGE") > turkish.index("merhaba")
     english = server.build_prompt(server.ChatRequest(message="hi"))
-    assert "APP LANGUAGE" not in english
+    assert "REPLY LANGUAGE" not in english
     assert server.language_note("xx") == ""
 
 
