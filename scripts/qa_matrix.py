@@ -38,7 +38,7 @@ CONFIGS = {
 
 def adb(*args: str, check: bool = True) -> str:
     result = subprocess.run([ADB, *args], capture_output=True, text=True, encoding="utf-8",
-                            errors="replace")
+                            errors="replace", timeout=90)
     if check and result.returncode != 0:
         raise RuntimeError(f"adb {' '.join(args)}: {result.stderr.strip()}")
     return result.stdout
@@ -77,7 +77,8 @@ def tap_label(pattern: str, tries: int = 3) -> bool:
 
 
 def snap(path: Path) -> None:
-    data = subprocess.run([ADB, "exec-out", "screencap", "-p"], capture_output=True).stdout
+    data = subprocess.run([ADB, "exec-out", "screencap", "-p"], capture_output=True,
+                          timeout=90).stdout
     path.write_bytes(data)
 
 
@@ -110,10 +111,13 @@ def run_config(name: str, font: float, out: Path) -> list[Path]:
     shell(f"wm size {size}")
     shell(f"wm density {density}")
     shell(f"settings put system font_scale {font}")
-    shell("settings put system accelerometer_rotation 0")
-    shell(f"settings put system user_rotation {rotation}")
+    # Android 16 ignores the old user_rotation setting; `wm user-rotation lock` works.
+    shell(f"wm user-rotation lock {rotation}")
     time.sleep(2)
     restart_app()
+    # Locked before the launch, the rotation does not stick (the home screen is portrait-only).
+    shell(f"wm user-rotation lock {rotation}")
+    time.sleep(8)  # the emulator can take several seconds to finish turning
     folder = out / f"{name}_x{font:g}"
     folder.mkdir(parents=True, exist_ok=True)
     shots = []
@@ -152,8 +156,11 @@ def run_config(name: str, font: float, out: Path) -> list[Path]:
         w, h = map(int, size.split("x"))
         if rotation % 2:
             w, h = h, w
-        # Swipe along the left edge: a swipe that starts on the chart moves the chart's cursor.
-        shell(f"input swipe {w // 30} {int(h * 0.8)} {w // 30} {int(h * 0.25)} 400")
+        # Swipe over the price, above the chart: a swipe that starts on the chart moves its
+        # cursor, and the screen edges belong to the system (back gesture, camera cutout).
+        for _ in range(2):
+            shell(f"input swipe {w // 2} {int(h * 0.45)} {w // 2} {int(h * 0.12)} 400")
+            time.sleep(1)
         time.sleep(2)
         take("market_scrolled")
     if tap_label(r"Tab 1 of 3"):
@@ -196,8 +203,7 @@ def main() -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    saved = {k: shell(f"settings get system {k}") for k in
-             ("font_scale", "accelerometer_rotation", "user_rotation")}
+    saved = {k: shell(f"settings get system {k}") for k in ("font_scale",)}
     try:
         for name in args.only.split(","):
             for font in map(float, args.fonts.split(",")):
@@ -208,6 +214,7 @@ def main() -> int:
     finally:
         shell("wm size reset")
         shell("wm density reset")
+        shell("wm user-rotation free")
         for key, value in saved.items():
             if value and value != "null":
                 shell(f"settings put system {key} {value}")
